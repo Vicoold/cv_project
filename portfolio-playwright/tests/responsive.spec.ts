@@ -9,6 +9,8 @@ for (const width of [320, 390, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 800 });
     for (const path of ['/en', '/pl', '/pl/projects', '/pl/projects/muddertrucker']) {
       await open(page, path);
+      // The fallback font is wider, so wait for the real one.
+      await page.evaluate(async () => { await document.fonts.ready; });
       const out = await page.evaluate(() => {
         const w = document.documentElement.clientWidth;
         return [...document.querySelectorAll('main h1, main h2, main p, main a, main li, main dd, .top > *')]
