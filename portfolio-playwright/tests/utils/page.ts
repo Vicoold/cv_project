@@ -3,7 +3,10 @@ import { expect, type Page } from '@playwright/test';
 /** Opens a page and fails the test on any uncaught page error. */
 export async function open(page: Page, path: string) {
   const errors: string[] = [];
-  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('pageerror', (e) => {
+    // WebKit reports link prefetches that the next navigation cancels as page errors.
+    if (!/_rsc=\S+ due to access control checks/.test(e.message)) errors.push(e.message);
+  });
   const response = await page.goto(path);
   await expect(page.getByRole('main')).toBeVisible();
   expect(errors).toEqual([]);
