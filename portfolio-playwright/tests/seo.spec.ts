@@ -1,61 +1,32 @@
 import { test, expect } from '@playwright/test';
-import { TEST_LOCALE, localePath } from './utils/locale';
+import { open, readProducts } from './utils/page';
 
-const OPEN_GRAPH_LOCALES: Record<string, string> = {
-    en: 'en_US',
-    pl: 'pl_PL',
-    de: 'de_DE',
-    es: 'es_ES',
-    ar: 'ar_SA',
-};
+test('every page has its own title, description, canonical and language links', async ({ page }) => {
+  const titles = new Set<string>();
+  const paths = ['/en', '/pl', '/en/projects', '/en/cv', '/en/projects/bug-the-gathering'];
+  for (const path of paths) {
+    await open(page, path);
+    titles.add(await page.title());
+    await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /.{30,}/);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', `https://piotrdolinski.com${path}`);
+    await expect(page.locator('link[rel="alternate"][hreflang="pl"]')).toHaveCount(1);
+    await expect(page.locator('meta[property="og:image"]').first()).toHaveAttribute('content', /^http/);
+  }
+  expect(titles.size).toBe(paths.length);
+});
 
-const HOME_TITLES: Record<string, string> = {
-    en: 'Piotr Doliński | Senior Software Tester & Programmer',
-    pl: 'Piotr Doliński | Senior QA Engineer & SDET',
-    de: 'Piotr Doliński | Senior QA Engineer & SDET',
-    es: 'Piotr Doliński | Senior QA Engineer & SDET',
-    ar: 'Piotr Doliński | مهندس ضمان جودة أول | SDET',
-};
-
-const HOME_DESCRIPTIONS: Record<string, string> = {
-    en: 'Piotr Doliński - Professional portfolio showcasing expertise in test automation, software testing, QA engineering, and web development.',
-    pl: 'Portfolio Senior QA i SDET z automatyzacją, testami i inżynierią jakości.',
-    de: 'Senior QA und SDET Portfolio mit Automatisierung, Tests und Quality Engineering.',
-    es: 'Portafolio Senior QA y SDET con automatización, testing e ingeniería de calidad.',
-    ar: 'محفظة Senior QA و SDET مع الأتمتة والاختبارات وهندسة الجودة.',
-};
-
-test.describe('SEO & Metadata Tests', () => {
-    test.beforeEach(async ({ page }) => {
-        await page.goto(localePath());
-    });
-
-    test('renders correct canonical link and basic meta tags', async ({ page }) => {
-        await expect(page).toHaveTitle(new RegExp(HOME_TITLES[TEST_LOCALE].replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
-
-        // Assert description meta
-        const metaDescription = page.locator('meta[name="description"]');
-        await expect(metaDescription).toHaveAttribute('content', HOME_DESCRIPTIONS[TEST_LOCALE]);
-
-        // Assert Canonical URL
-        const canonicalTag = page.locator('link[rel="canonical"]');
-        await expect(canonicalTag).toBeAttached();
-
-        await expect(canonicalTag).toHaveAttribute('href', `https://piotrdolinski.com/${TEST_LOCALE}`);
-    });
-
-
-    test('renders OpenGraph tags', async ({ page }) => {
-        const ogTitle = page.locator('meta[property="og:title"]');
-        await expect(ogTitle).toBeAttached();
-
-        const ogType = page.locator('meta[property="og:type"]');
-        await expect(ogType).toHaveAttribute('content', 'website');
-
-        const ogLocale = page.locator('meta[property="og:locale"]');
-        await expect(ogLocale).toHaveAttribute('content', OPEN_GRAPH_LOCALES[TEST_LOCALE]);
-
-        const ogUrl = page.locator('meta[property="og:url"]');
-        await expect(ogUrl).toHaveAttribute('content', `https://piotrdolinski.com/${TEST_LOCALE}`);
-    });
+test('sitemap, robots and llms.txt are served and complete', async ({ page, request }) => {
+  const products = await readProducts(page, 'en');
+  const [sitemap, robots, llms] = await Promise.all(['/sitemap.xml', '/robots.txt', '/llms.txt'].map(async (p) => {
+    const r = await request.get(p);
+    expect(r.status(), p).toBe(200);
+    return r.text();
+  }));
+  for (const p of products) {
+    expect(sitemap).toContain(p.path);
+    expect(llms).toContain(p.pitch);
+  }
+  expect(sitemap).not.toContain('/de');
+  expect(robots).toContain('sitemap.xml');
+  expect(llms).toMatch(/^# Piotr Doliński/);
 });

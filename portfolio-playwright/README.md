@@ -37,10 +37,9 @@ Run against another deployment or a separately started local application:
 BASE_URL=http://127.0.0.1:3000 npm test
 ```
 
-Select one locale or browser project:
+Select one browser project:
 
 ```bash
-TEST_LOCALE=pl npm test
 npm test -- --project=chromium
 ```
 
@@ -51,20 +50,16 @@ npm run typecheck
 npm run test:list
 ```
 
-`TEST_LOCALE` accepts `en`, `pl`, `de`, `es`, or `ar`. Unsupported values fail with a clear configuration error.
-
 ## Coverage
 
 The suite covers:
 
-- critical smoke loads with content contracts, CV success and failure paths;
-- consolidated hero/social link contracts and multi-step navigation journeys;
-- English and Polish content contracts plus multi-locale project-detail copy;
-- desktop and mobile responsive behavior, layout geometry, and touch targets;
-- semantic and keyboard accessibility contracts plus axe-core scans;
-- canonical, OpenGraph, and locale-specific SEO metadata;
-- the full intentional bug-hunt (including spotlight-hidden bugs and 7/7 completion);
-- public Code/Demo links, private-project affordances, and CV PDF download integrity.
+- page loads, matching details for every listed product, card artwork, the 404 page, and CV success and failure paths;
+- the 3D card deck in Chromium, the flat cards shown without WebGL, and the page without JavaScript;
+- the menu on desktop and phones, product navigation, and redirects from old addresses;
+- English and Polish pages and the language switch;
+- five screen widths, touch target sizes, visible focus and axe-core scans;
+- titles, descriptions, canonical and language links, the sitemap and `llms.txt`.
 
 Playwright runs the same tests through five configured projects:
 
