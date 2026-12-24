@@ -1,10 +1,10 @@
 import { test, expect } from '@playwright/test';
-import { open, readProducts } from './utils/page';
+import { open, openText, readProducts } from './utils/page';
 
-test('home shows the name, every lead section and the contact links', async ({ page }) => {
-  await open(page, '/en');
+test('home shows the name, every group and the contact links', async ({ page }) => {
+  await openText(page, '/en');
   await expect(page.getByTestId('hero-name')).toHaveText(/Piotr\s+Doliński/);
-  for (const id of ['bug-the-gathering', 'more', 'work', 'ai', 'career', 'contact']) {
+  for (const id of ['games', 'apps', 'work', 'me']) {
     await expect(page.getByTestId(`section-${id}`)).toBeVisible();
   }
   await expect(page.getByTestId('email-link')).toHaveAttribute('href', /^mailto:/);
@@ -25,14 +25,14 @@ for (const locale of ['en', 'pl']) {
 }
 
 test('the home page links to these tests and their runs', async ({ page }) => {
-  await open(page, '/en');
+  await openText(page, '/en');
   const repo = 'https://github.com/Vicoold/cv_project/';
   await expect(page.getByTestId('site-tests-link')).toHaveAttribute('href', `${repo}tree/master/portfolio-playwright`);
   await expect(page.getByTestId('test-runs-link')).toHaveAttribute('href', `${repo}actions/workflows/portfolio-playwright.yml`);
 });
 
 test('every card has its artwork', async ({ page, request }) => {
-  await open(page, '/en');
+  await openText(page, '/en');
   const urls = await page.locator('.face img').evaluateAll((all) => [...new Set(all.map((i) => i.getAttribute('src')!))]);
   expect(urls.length).toBeGreaterThan(10);
   for (const url of urls) {
@@ -67,6 +67,9 @@ test('unknown addresses return a 404 page with a way home', async ({ page }) => 
     expect(response?.status()).toBe(404);
     await expect(page.getByRole('main').getByRole('link')).toHaveAttribute('href', path.slice(0, 3));
   }
+  await page.getByRole('main').getByRole('link').click();
+  await expect(page).toHaveURL(/\/pl$/);
+  await expect(page.locator('html')).toHaveAttribute('data-deck', /3d|none/, { timeout: 15_000 });
 });
 
 test('lighthouse API still serves the stored audit', async ({ request }) => {

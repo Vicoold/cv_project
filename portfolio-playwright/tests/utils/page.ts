@@ -24,3 +24,18 @@ export async function readProducts(page: Page, locale: string) {
     })),
   );
 }
+
+/** Opens the home page in its text version, the one shown to browsers without 3D. */
+export async function openText(page: Page, path: string) {
+  await page.addInitScript(() => localStorage.setItem('deck', 'text'));
+  const response = await open(page, path);
+  await expect(page.locator('html')).toHaveAttribute('data-deck', 'text');
+  return response;
+}
+
+/** Opens the home page with the 3D deck, also on a computer without a graphics card. Moves are instant. */
+export async function openDeck(page: Page, path: string) {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await open(page, path.replace(/(#.*)?$/, '?deck=3d$1'));
+  await expect(page.locator('html')).toHaveAttribute('data-deck', '3d', { timeout: 30_000 });
+}
