@@ -55,7 +55,7 @@ npm run test:list
 The suite covers:
 
 - page loads, matching details for every listed product, card artwork, the 404 page, and CV success and failure paths;
-- the 3D card deck in Chromium, the flat cards shown without WebGL, and the page without JavaScript;
+- the 3D card deck in Chromium, the way from a card to its project page and back, the text version shown without WebGL, and the page without JavaScript;
 - the menu on desktop and phones, product navigation, and redirects from old addresses;
 - English and Polish pages and the language switch;
 - five screen widths, touch target sizes, visible focus and axe-core scans;
